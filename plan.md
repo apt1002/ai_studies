@@ -35,3 +35,7 @@
   through `apt1002`.
 - The opening commit of lesson `NN` is tagged `lesson-NN-exercise`. That
   tag is the clean, answer-free starting point for the lesson.
+
+## Toolchain
+
+- Rust edition 2024, workspace resolver 3, Rust 1.85 or later.

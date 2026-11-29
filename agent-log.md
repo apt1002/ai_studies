@@ -33,3 +33,11 @@
   pushes to its checked-out branch. Verified on a scratch clone.
 - Answer diffs should stay inside the `todo!()` arms and tests, so that
   rebasing onto a new lesson does not conflict.
+
+## 2026-11-29 Edition 2024
+
+- Switched workspace from edition 2021 / resolver 2 to edition 2024 /
+  resolver 3 at Alistair's request. Toolchain is 1.85.1, which supports
+  both. No source changes needed; tests still 3 pass, 11 fail.
+- Note: 2024 changes `gen` to a keyword and adjusts some temporary
+  lifetime and `unsafe` rules. Unlikely to affect this code.
