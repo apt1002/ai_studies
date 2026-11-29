@@ -29,17 +29,7 @@
 - Artifact question: defer a `workbook` branch. Tag each lesson opening
   commit `lesson-NN-exercise`, keep answer diffs confined to exercise
   regions, and generate the workbook later only if useful.
-- No `origin` remote existed; only stale `refs/remotes/origin/*`. Remove
-  them. Laptop pulls from `cod@sc3d:ai_studies`; pushes `apt1002` there.
-
-## 2026-11-29 Version control decision
-
-- Agreed: `main` = questions plus integration, red only for current
-  lesson; `apt1002` = answers, rebased, force-with-lease.
-- Closure is a fast-forward of `main` through `apt1002`, so answer commits
-  become course history.
-- Artifact question: deferred a `workbook` branch. Tag each lesson opening
-  commit `lesson-NN-exercise`; keep answer diffs confined to exercise
-  regions; generate the workbook later only if useful.
-- No `origin` remote existed, only stale `refs/remotes/origin/*`. Remove
-  them. Laptop pulls from `cod@sc3d:ai_studies` and pushes `apt1002`.
+- No bare repository needed: a non-bare remote is fine because Git refuses
+  pushes to its checked-out branch. Verified on a scratch clone.
+- Answer diffs should stay inside the `todo!()` arms and tests, so that
+  rebasing onto a new lesson does not conflict.
