@@ -1,0 +1,37 @@
+# Plan
+
+## Current
+
+- [in progress] Lesson 1: scalar autograd. The engine and tests are in
+  `crates/micrograd`; the exercises are in `lessons/01_autograd/README.md`.
+
+## Next
+
+- [todo] Linear regression and gradient descent using `micrograd`.
+- [todo] A small multilayer perceptron, with a training example.
+- [todo] Replace scalars with a tensor engine and matrix multiplication.
+- [todo] Transformer language model.
+- [todo] Reinforcement learning.
+- [todo] Quantisation, mixture of experts, and looping.
+- [todo] GPU work with Vulkan and OpenCL.
+- [deferred] Generate a question-only workbook for future students. Each
+  lesson's opening commit is tagged, and answers are confined to exercise
+  regions, so the artifact can be produced later if it proves worthwhile.
+
+## Conventions
+
+- Rust workspace in `crates/`; one crate per substantial exercise.
+- Lessons and writing for the human reader in `lessons/NN_topic/`.
+- Detailed agent notes in `agent-log.md`.
+- Keep dependencies minimal; discuss any addition first.
+
+## Version control
+
+- `main` holds the course and the current exercise. It is red only for
+  the lesson in progress. It is never force-pushed.
+- `apt1002` holds Alistair's answers. It is rebased on `main`, never
+  merged from it, and pushed with `--force-with-lease`.
+- When a lesson is finished it is reviewed and `main` is fast-forwarded
+  through `apt1002`.
+- The opening commit of lesson `NN` is tagged `lesson-NN-exercise`. That
+  tag is the clean, answer-free starting point for the lesson.
