@@ -59,9 +59,13 @@ enum Op {
 /// let step = 0.1 * graph.grad(w);
 /// ```
 ///
-/// Gradients accumulate. Calling [`Graph::backward`] twice on the same
-/// graph adds the second contribution to the first. Use a new graph for
-/// each independent training step.
+/// Each training step gets a fresh graph. Within one graph, gradients
+/// accumulate across paths: a value used twice receives the sum of both
+/// contributions. Call `backward` once per graph; a second call would
+/// reuse the first pass's intermediate gradients.
+///
+/// Parameters and inputs are both just leaves. Which of them the training
+/// loop updates is a convention, not a property of the graph.
 #[derive(Default)]
 pub struct Graph {
     nodes: Vec<Node>,

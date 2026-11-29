@@ -41,3 +41,13 @@
   both. No source changes needed; tests still 3 pass, 11 fail.
 - Note: 2024 changes `gen` to a keyword and adjusts some temporary
   lifetime and `unsafe` rules. Unlikely to affect this code.
+
+## 2026-11-29 Backward contract
+
+- My original doc claimed `backward` could be called twice and accumulate.
+  It cannot: seeding with `+= 1.0` gave 18 instead of 12 for `y = x*x`
+  at `x = 3`, because the second pass reuses stale intermediate grads.
+- Kept `= 1.0` and documented one call per graph. Real accumulation would
+  need to clear intermediates first.
+- Documented that `leaf` does not distinguish parameters from inputs; the
+  training loop decides which leaves to update.
