@@ -163,8 +163,8 @@ impl Graph {
         match node.op {
             Op::Leaf => Vec::new(),
             Op::Add(a, b) => vec![(a, g), (b, g)],
-            Op::Sub(..) => todo!("subtraction"),
-            Op::Mul(..) => todo!("multiplication"),
+            Op::Sub(a, b) => vec![(a, g), (b, -g)],
+            Op::Mul(a, b) => vec![(a, self.value(b) * g), (b, self.value(a) * g)],
             Op::Div(..) => todo!("division"),
             Op::Pow(..) => todo!("power"),
             Op::Neg(..) => todo!("negation"),
