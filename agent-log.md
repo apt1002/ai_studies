@@ -51,3 +51,24 @@
   need to clear intermediates first.
 - Documented that `leaf` does not distinguish parameters from inputs; the
   training loop decides which leaves to update.
+
+## 2026-11-29 Restructure to Op + Gradient (accepted from Alistair)
+
+- `main` fast-forwarded through `apt1002` first (`9b81f8f`), so the
+  restructure builds on his Sub/Mul answer rather than fighting it.
+- `Node` now holds `data` and `op` only. `Gradient<'a>` owns `Vec<f64>`.
+- `Op::forward(read)` computes data; `Graph::push(op)` calls it.
+- `Op::backward(output, output_gradient, read, accumulate)` pushes local
+  derivatives. `output` is needed by Exp/Tanh.
+- Borrow note: `&mut Graph` + closures reading and writing `graph.nodes`
+  fails (E0500). `&Graph` + local `Vec<f64>` is the fix; prototype in
+  `/tmp/proto` compiles.
+- Remaining exercises: Div, Pow, Neg, Exp, Log, Tanh, Relu. 8 pass, 7 fail.
+- New test `gradients_are_independent` exercises two `Gradient`s over one
+  graph. `leaf_has_value` now checks `Gradient::new(&graph, x).grad(x)`
+  == 1.
+- Added doctest in `Graph` docs, so `Gradient` API is compile-checked.
+- Lesson text rewritten for the new API.
+- Corrected an overclaim: Relu *can* use `output > 0`; it agrees with
+  `read(a) > 0` including at x == 0 and -0.0. The table still uses `read`
+  merely for obviousness.

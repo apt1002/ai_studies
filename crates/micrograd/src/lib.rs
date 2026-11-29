@@ -10,4 +10,4 @@
 
 mod graph;
 
-pub use graph::{Graph, ValueId};
+pub use graph::{Gradient, Graph, ValueId};

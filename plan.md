@@ -39,3 +39,9 @@
 ## Toolchain
 
 - Rust edition 2024, workspace resolver 3, Rust 1.85 or later.
+
+## Design notes
+
+- `Op` owns forward and local backward rules, so `Graph` only stores.
+- `Gradient<'a>` owns `Vec<f64>` and borrows `&Graph`, so one graph can
+  support several gradients and there is no borrow conflict.

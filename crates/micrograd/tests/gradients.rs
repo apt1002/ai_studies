@@ -1,4 +1,4 @@
-use micrograd::{Graph, ValueId};
+use micrograd::{Gradient, Graph, ValueId};
 
 /// Central finite-difference derivative of `build` with respect to its input.
 ///
@@ -25,7 +25,9 @@ fn leaf_has_value() {
     let mut graph = Graph::new();
     let x = graph.leaf(3.5);
     assert_eq!(graph.value(x), 3.5);
-    assert_eq!(graph.grad(x), 0.0);
+
+    let gradient = Gradient::new(&graph, x);
+    assert_eq!(gradient.grad(x), 1.0);
 }
 
 #[test]
@@ -34,10 +36,10 @@ fn addition_passes_gradient_to_both_parents() {
     let a = graph.leaf(1.0);
     let b = graph.leaf(2.0);
     let output = graph.add(a, b);
-    graph.backward(output);
-    assert_eq!(graph.value(output), 3.0);
-    assert_eq!(graph.grad(a), 1.0);
-    assert_eq!(graph.grad(b), 1.0);
+    let gradient = Gradient::new(&graph, output);
+    assert_eq!(gradient.value(output), 3.0);
+    assert_eq!(gradient.grad(a), 1.0);
+    assert_eq!(gradient.grad(b), 1.0);
 }
 
 #[test]
@@ -45,8 +47,7 @@ fn repeated_use_accumulates_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(3.0);
     let output = graph.mul(x, x);
-    graph.backward(output);
-    assert_close(graph.grad(x), 6.0);
+    assert_close(Gradient::new(&graph, output).grad(x), 6.0);
 }
 
 #[test]
@@ -61,9 +62,9 @@ fn subtraction_gradient() {
     let a = graph.leaf(2.0);
     let b = graph.leaf(5.0);
     let output = graph.sub(a, b);
-    graph.backward(output);
-    assert_close(graph.grad(a), 1.0);
-    assert_close(graph.grad(b), -1.0);
+    let gradient = Gradient::new(&graph, output);
+    assert_close(gradient.grad(a), 1.0);
+    assert_close(gradient.grad(b), -1.0);
 }
 
 #[test]
@@ -72,9 +73,9 @@ fn multiplication_gradient() {
     let a = graph.leaf(3.0);
     let b = graph.leaf(4.0);
     let output = graph.mul(a, b);
-    graph.backward(output);
-    assert_close(graph.grad(a), 4.0);
-    assert_close(graph.grad(b), 3.0);
+    let gradient = Gradient::new(&graph, output);
+    assert_close(gradient.grad(a), 4.0);
+    assert_close(gradient.grad(b), 3.0);
 }
 
 #[test]
@@ -89,9 +90,9 @@ fn division_gradient() {
     let a = graph.leaf(6.0);
     let b = graph.leaf(3.0);
     let output = graph.div(a, b);
-    graph.backward(output);
-    assert_close(graph.grad(a), 1.0 / 3.0);
-    assert_close(graph.grad(b), -6.0 / 9.0);
+    let gradient = Gradient::new(&graph, output);
+    assert_close(gradient.grad(a), 1.0 / 3.0);
+    assert_close(gradient.grad(b), -6.0 / 9.0);
 }
 
 #[test]
@@ -99,8 +100,7 @@ fn power_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(2.0);
     let output = graph.powf(x, 3.0);
-    graph.backward(output);
-    assert_close(graph.grad(x), 12.0);
+    assert_close(Gradient::new(&graph, output).grad(x), 12.0);
 }
 
 #[test]
@@ -108,8 +108,7 @@ fn negation_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(7.0);
     let output = graph.neg(x);
-    graph.backward(output);
-    assert_close(graph.grad(x), -1.0);
+    assert_close(Gradient::new(&graph, output).grad(x), -1.0);
 }
 
 #[test]
@@ -117,8 +116,7 @@ fn exponential_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(0.5);
     let output = graph.exp(x);
-    graph.backward(output);
-    assert_close(graph.grad(x), 0.5_f64.exp());
+    assert_close(Gradient::new(&graph, output).grad(x), 0.5_f64.exp());
 }
 
 #[test]
@@ -126,8 +124,7 @@ fn logarithm_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(2.0);
     let output = graph.log(x);
-    graph.backward(output);
-    assert_close(graph.grad(x), 0.5);
+    assert_close(Gradient::new(&graph, output).grad(x), 0.5);
 }
 
 #[test]
@@ -135,9 +132,8 @@ fn tanh_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(0.3);
     let output = graph.tanh(x);
-    graph.backward(output);
     let expected = 1.0 - 0.3_f64.tanh().powi(2);
-    assert_close(graph.grad(x), expected);
+    assert_close(Gradient::new(&graph, output).grad(x), expected);
 }
 
 #[test]
@@ -145,14 +141,12 @@ fn relu_gradient() {
     let mut graph = Graph::new();
     let x = graph.leaf(-2.0);
     let output = graph.relu(x);
-    graph.backward(output);
-    assert_eq!(graph.grad(x), 0.0);
+    assert_eq!(Gradient::new(&graph, output).grad(x), 0.0);
 
     let mut graph = Graph::new();
     let y = graph.leaf(2.0);
     let output = graph.relu(y);
-    graph.backward(output);
-    assert_eq!(graph.grad(y), 1.0);
+    assert_eq!(Gradient::new(&graph, output).grad(y), 1.0);
 }
 
 #[test]
@@ -174,6 +168,23 @@ fn diamond_graph_counts_both_paths() {
     let x = graph.leaf(3.0);
     let square = graph.mul(x, x);
     let output = graph.add(square, x);
-    graph.backward(output);
-    assert_close(graph.grad(x), 7.0);
+    assert_close(Gradient::new(&graph, output).grad(x), 7.0);
+}
+
+#[test]
+fn gradients_are_independent() {
+    // Two outputs from one graph. Each gradient is a separate view, so
+    // neither one disturbs the other or the graph itself.
+    let mut graph = Graph::new();
+    let x = graph.leaf(2.0);
+    let square = graph.mul(x, x);
+    let cube = graph.mul(square, x);
+
+    let square_gradient = Gradient::new(&graph, square);
+    let cube_gradient = Gradient::new(&graph, cube);
+
+    assert_close(square_gradient.grad(x), 4.0);
+    assert_close(cube_gradient.grad(x), 12.0);
+    assert_close(square_gradient.grad(x), 4.0);
+    assert_eq!(graph.value(x), 2.0);
 }

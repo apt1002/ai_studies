@@ -29,65 +29,93 @@ dy/dx = (x + x) + 1 = 2x + 1
 
 ## What is already here
 
-The crate `crates/micrograd` contains a small arena-based graph:
+The crate `crates/micrograd` has three pieces:
 
-- `Graph::leaf(x)` creates an input or parameter.
-- `Graph::add`, `sub`, `mul`, ... create computed values.
-- `Graph::value(id)` reads a value.
-- `Graph::grad(id)` reads its gradient after a backward pass.
-- `Graph::backward(loss)` walks the graph in reverse.
+- `Graph` is an append-only arena of nodes. `Graph::leaf(x)` creates an
+  input or parameter; `Graph::add`, `sub`, `mul`, ... create computed
+  values; `Graph::value(id)` reads a value.
+- `Op` is the operation that produced a node. `Op::forward` computes the
+  value from its inputs. `Op::backward` pushes the output gradient back to
+  its inputs.
+- `Gradient<'a>` holds the derivative of one output with respect to every
+  node. `Gradient::new(&graph, loss)` runs the backward pass, and
+  `gradient.grad(id)` reads a derivative.
 
-A `ValueId` is an index into a vector of nodes. This avoids reference
-counting and interior mutability, and it makes the borrow checker happy.
-Because a node can only refer to values that already exist, insertion
-order is a topological order. That is why `backward` can simply walk the
-vector backwards.
+A `ValueId` is an index into the node vector. This avoids reference
+counting and interior mutability. Because a node can only refer to values
+that already exist, insertion order is a topological order, and reverse
+insertion order is valid for backpropagation.
 
-Addition is already implemented as a worked example. The other operations
-contain `todo!()`.
+`Gradient` borrows the graph immutably and owns its own vector of
+derivatives. That has two consequences. The graph stays unchanged, and you
+can compute several independent gradients from one graph, for example one
+per loss.
 
-## Your first task
+`Op::forward` and the derivative rules for `Add`, `Sub`, and `Mul` are
+worked examples. The other rules contain `todo!()`.
 
-Implement **subtraction** and **multiplication** in
-`Graph::local_backward`. Then run:
+## Your task
+
+Implement the remaining arms of `Op::backward`:
+
+```text
+Div, Pow, Neg, Exp, Log, Tanh, Relu
+```
+
+Use `Add`, `Sub`, and `Mul` as models. The signature is:
+
+```rust
+fn backward(
+    &self,
+    output: f64,
+    output_gradient: f64,
+    read: impl Fn(ValueId) -> f64,
+    mut accumulate: impl FnMut(ValueId, f64),
+)
+```
+
+- `output_gradient` is `dL/d(this node)`, the gradient arriving from
+  downstream.
+- `read(parent)` returns the current value of an input.
+- `accumulate(parent, contribution)` adds a derivative to that input.
+  Add rather than assign, because a value may feed several paths.
+- `output` is this node's own value. `Exp` and `Tanh` need it, and it
+  saves recomputing.
+
+Then run:
 
 ```console
 cargo test -p micrograd
 ```
 
-You will still fail tests for the operations you have not reached yet.
-That is expected. Look for `subtraction_gradient` and
-`multiplication_gradient` to pass.
+Seven tests currently fail. That is expected; each one names the rule it
+needs. Use a filtered run when the output is noisy:
 
-Hints:
-
-- For `Sub(a, b)`, changing `a` by one changes `a - b` by one. Changing
-  `b` by one changes it by minus one.
-- For `Mul(a, b)`, the local derivative with respect to `a` is `b`, and
-  with respect to `b` is `a`.
-- The variable `g` in `local_backward` is already `dL/d(node)`. Multiply
-  each local derivative by `g` before returning it.
-- Read the current values with `self.value(a)`, not from the op fields.
+```console
+cargo test -p micrograd division_gradient
+```
 
 ## The full derivative table
 
-Work through the remaining arms in any order. The tests check each one.
+The table shows what to add to each input's gradient, where `g` is
+`output_gradient` and `read` returns an input's value.
 
-| Operation        | Local derivative                          |
-| ---------------- | ----------------------------------------- |
-| `a + b`          | `1` and `1`                               |
-| `a - b`          | `1` and `-1`                              |
-| `a * b`          | `b` and `a`                               |
-| `a / b`          | `1/b` and `-a/b^2`                        |
-| `a^n`            | `n * a^(n-1)`                             |
-| `-a`             | `-1`                                      |
-| `exp(a)`         | `exp(a)`                                  |
-| `log(a)`         | `1/a`                                     |
-| `tanh(a)`        | `1 - tanh(a)^2`                           |
-| `relu(a)`        | `1` if `a > 0`, otherwise `0`             |
+| Operation | First input         | Second input          |
+| --------- | ------------------- | --------------------- |
+| `a + b`   | `g`                 | `g`                   |
+| `a - b`   | `g`                 | `-g`                  |
+| `a * b`   | `read(b) * g`       | `read(a) * g`         |
+| `a / b`   | `g / read(b)`       | `-read(a) * g / b^2`  |
+| `a ^ n`   | `n * read(a)^(n-1) * g` |                   |
+| `-a`      | `-g`                |                       |
+| `exp(a)`  | `output * g`        |                       |
+| `log(a)`  | `g / read(a)`       |                       |
+| `tanh(a)` | `(1 - output^2) * g` |                      |
+| `relu(a)` | `g` if `read(a) > 0`, else `0` |             |
 
-Two of these reuse the node's own output: `exp` and `tanh`. The stored
-`Node::data` is that output, so you do not need to recompute it.
+`Exp`, `Tanh`, and `Relu` can reuse `output`, because `output > 0` and
+`read(a) > 0` agree. The table uses `read` for `Relu` only because it is
+more obvious.
 
 ## Checking your work
 
@@ -110,8 +138,10 @@ work in a language model.
 ## Questions to answer yourself
 
 1. Why must the gradient of a value used twice be added, not replaced?
-2. Why does `backward` start with gradient 1?
-3. What would go wrong if we called `local_backward` in insertion order
+2. Why does `Gradient::new` start with gradient 1?
+3. What would go wrong if `Gradient::new` visited nodes in insertion order
    instead of reverse insertion order?
 4. Why is the derivative of `relu` at exactly zero ambiguous, and why does
    it not matter in practice?
+5. Why does `Gradient` own its own vector instead of writing into the
+   nodes?

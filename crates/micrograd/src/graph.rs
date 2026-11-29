@@ -1,11 +1,14 @@
 //! The computation graph behind [`Graph`].
 //!
-//! A graph is an append-only arena of nodes. Every node stores a value, a
-//! gradient, and the operation that produced it. Because an operation can
-//! only refer to values that already exist, a node's parents always have
-//! smaller indices than the node itself. Insertion order is therefore a
-//! topological order, and reverse insertion order is a valid order for
-//! backpropagation.
+//! A graph is an append-only arena of nodes. Each node stores a value and
+//! the operation that produced it. Because an operation can only refer to
+//! values that already exist, a node's parents always have smaller indices
+//! than the node itself. Insertion order is therefore a topological order,
+//! and reverse insertion order is a valid order for backpropagation.
+//!
+//! Gradients are not stored in the graph. A [`Gradient`] is a separate,
+//! immutable view that holds one derivative per node. That means one graph
+//! can support several gradients, for example one per loss.
 
 /// A handle to one value in a [`Graph`].
 ///
@@ -17,17 +20,18 @@ pub struct ValueId(usize);
 
 struct Node {
     data: f64,
-    grad: f64,
     op: Op,
 }
 
-/// The operation that produced a node, and therefore the recipe for its
-/// local derivative.
+/// The operation that produced a node.
+///
+/// An operation knows how to compute its value from its inputs
+/// ([`Op::forward`]) and how to push its output gradient back to those
+/// inputs ([`Op::backward`]). It never touches the graph, so each rule can
+/// be read and tested on its own.
 #[derive(Clone, Copy, Debug)]
-// These fields are read by the derivative rules in the exercises.
-#[allow(dead_code)]
 enum Op {
-    Leaf,
+    Leaf(f64),
     Add(ValueId, ValueId),
     Sub(ValueId, ValueId),
     Mul(ValueId, ValueId),
@@ -40,14 +44,79 @@ enum Op {
     Relu(ValueId),
 }
 
+impl Op {
+    /// Computes the value of this operation.
+    ///
+    /// `read` returns the value of an input. It is only called for
+    /// non-leaf operations.
+    fn forward(&self, read: impl Fn(ValueId) -> f64) -> f64 {
+        match *self {
+            Op::Leaf(data) => data,
+            Op::Add(a, b) => read(a) + read(b),
+            Op::Sub(a, b) => read(a) - read(b),
+            Op::Mul(a, b) => read(a) * read(b),
+            Op::Div(a, b) => read(a) / read(b),
+            Op::Pow(a, n) => read(a).powf(n),
+            Op::Neg(a) => -read(a),
+            Op::Exp(a) => read(a).exp(),
+            Op::Log(a) => read(a).ln(),
+            Op::Tanh(a) => read(a).tanh(),
+            Op::Relu(a) => read(a).max(0.0),
+        }
+    }
+
+    /// Pushes the output gradient back to the inputs of this operation.
+    ///
+    /// `output` is this node's value, which `exp` and `tanh` reuse.
+    /// `output_gradient` is `d(loss)/d(this node)`. `read` returns an
+    /// input's value. `accumulate(parent, contribution)` adds
+    /// `contribution` to the parent's gradient; addition is needed
+    /// because a value may be used more than once.
+    // `output` is read by the `exp` and `tanh` rules.
+    #[allow(unused_variables)]
+    fn backward(
+        &self,
+        output: f64,
+        output_gradient: f64,
+        read: impl Fn(ValueId) -> f64,
+        mut accumulate: impl FnMut(ValueId, f64),
+    ) {
+        let g = output_gradient;
+        match *self {
+            Op::Leaf(_) => {}
+            Op::Add(a, b) => {
+                accumulate(a, g);
+                accumulate(b, g);
+            }
+            Op::Sub(a, b) => {
+                accumulate(a, g);
+                accumulate(b, -g);
+            }
+            Op::Mul(a, b) => {
+                accumulate(a, read(b) * g);
+                accumulate(b, read(a) * g);
+            }
+            Op::Div(..) => todo!("division"),
+            Op::Pow(..) => todo!("power"),
+            Op::Neg(..) => todo!("negation"),
+            Op::Exp(..) => todo!("exponential"),
+            Op::Log(..) => todo!("logarithm"),
+            Op::Tanh(..) => todo!("hyperbolic tangent"),
+            Op::Relu(..) => todo!("rectified linear unit"),
+        }
+    }
+}
+
 /// A scalar computation graph that can differentiate itself.
 ///
 /// Values are `f64`s, and every operation creates a new node. A typical
-/// training step builds a fresh graph, calls [`Graph::backward`], reads the
+/// training step builds a fresh graph, computes a [`Gradient`], reads the
 /// gradients of the leaves, and then updates the parameters outside the
 /// graph:
 ///
-/// ```ignore
+/// ```
+/// use micrograd::{Gradient, Graph};
+///
 /// let mut graph = Graph::new();
 /// let w = graph.leaf(0.5);
 /// let x = graph.leaf(2.0);
@@ -55,14 +124,10 @@ enum Op {
 /// let prediction = graph.mul(w, x);
 /// let error = graph.sub(prediction, y);
 /// let loss = graph.mul(error, error);
-/// graph.backward(loss);
-/// let step = 0.1 * graph.grad(w);
+/// let gradient = Gradient::new(&graph, loss);
+/// let step = 0.1 * gradient.grad(w);
+/// # let _ = step;
 /// ```
-///
-/// Each training step gets a fresh graph. Within one graph, gradients
-/// accumulate across paths: a value used twice receives the sum of both
-/// contributions. Call `backward` once per graph; a second call would
-/// reuse the first pass's intermediate gradients.
 ///
 /// Parameters and inputs are both just leaves. Which of them the training
 /// loop updates is a convention, not a property of the graph.
@@ -75,109 +140,69 @@ impl Graph {
     pub fn new() -> Self { Self::default() }
 
     /// Creates a leaf, normally a parameter or an input value.
-    pub fn leaf(&mut self, data: f64) -> ValueId {
-        self.push(Node { data, grad: 0.0, op: Op::Leaf })
-    }
+    pub fn leaf(&mut self, data: f64) -> ValueId { self.push(Op::Leaf(data)) }
 
     pub fn value(&self, id: ValueId) -> f64 { self.nodes[id.0].data }
-
-    pub fn grad(&self, id: ValueId) -> f64 { self.nodes[id.0].grad }
 
     pub fn len(&self) -> usize { self.nodes.len() }
 
     pub fn is_empty(&self) -> bool { self.nodes.is_empty() }
 
-    pub fn add(&mut self, a: ValueId, b: ValueId) -> ValueId {
-        let data = self.value(a) + self.value(b);
-        self.push(Node { data, grad: 0.0, op: Op::Add(a, b) })
-    }
+    pub fn add(&mut self, a: ValueId, b: ValueId) -> ValueId { self.push(Op::Add(a, b)) }
 
-    pub fn sub(&mut self, a: ValueId, b: ValueId) -> ValueId {
-        let data = self.value(a) - self.value(b);
-        self.push(Node { data, grad: 0.0, op: Op::Sub(a, b) })
-    }
+    pub fn sub(&mut self, a: ValueId, b: ValueId) -> ValueId { self.push(Op::Sub(a, b)) }
 
-    pub fn mul(&mut self, a: ValueId, b: ValueId) -> ValueId {
-        let data = self.value(a) * self.value(b);
-        self.push(Node { data, grad: 0.0, op: Op::Mul(a, b) })
-    }
+    pub fn mul(&mut self, a: ValueId, b: ValueId) -> ValueId { self.push(Op::Mul(a, b)) }
 
-    pub fn div(&mut self, a: ValueId, b: ValueId) -> ValueId {
-        let data = self.value(a) / self.value(b);
-        self.push(Node { data, grad: 0.0, op: Op::Div(a, b) })
-    }
+    pub fn div(&mut self, a: ValueId, b: ValueId) -> ValueId { self.push(Op::Div(a, b)) }
 
-    pub fn powf(&mut self, base: ValueId, exponent: f64) -> ValueId {
-        let data = self.value(base).powf(exponent);
-        self.push(Node { data, grad: 0.0, op: Op::Pow(base, exponent) })
-    }
+    pub fn powf(&mut self, base: ValueId, exponent: f64) -> ValueId { self.push(Op::Pow(base, exponent)) }
 
-    pub fn neg(&mut self, a: ValueId) -> ValueId {
-        let data = -self.value(a);
-        self.push(Node { data, grad: 0.0, op: Op::Neg(a) })
-    }
+    pub fn neg(&mut self, a: ValueId) -> ValueId { self.push(Op::Neg(a)) }
 
-    pub fn exp(&mut self, a: ValueId) -> ValueId {
-        let data = self.value(a).exp();
-        self.push(Node { data, grad: 0.0, op: Op::Exp(a) })
-    }
+    pub fn exp(&mut self, a: ValueId) -> ValueId { self.push(Op::Exp(a)) }
 
-    pub fn log(&mut self, a: ValueId) -> ValueId {
-        let data = self.value(a).ln();
-        self.push(Node { data, grad: 0.0, op: Op::Log(a) })
-    }
+    pub fn log(&mut self, a: ValueId) -> ValueId { self.push(Op::Log(a)) }
 
-    pub fn tanh(&mut self, a: ValueId) -> ValueId {
-        let data = self.value(a).tanh();
-        self.push(Node { data, grad: 0.0, op: Op::Tanh(a) })
-    }
+    pub fn tanh(&mut self, a: ValueId) -> ValueId { self.push(Op::Tanh(a)) }
 
-    pub fn relu(&mut self, a: ValueId) -> ValueId {
-        let data = self.value(a).max(0.0);
-        self.push(Node { data, grad: 0.0, op: Op::Relu(a) })
-    }
+    pub fn relu(&mut self, a: ValueId) -> ValueId { self.push(Op::Relu(a)) }
 
-    /// Backpropagates from `output`, which is normally a scalar loss.
-    ///
-    /// The seed gradient is 1, because `d(output)/d(output) = 1`. Nodes are
-    /// visited in reverse insertion order, so every node's gradient is
-    /// complete before it is passed on to its parents.
-    pub fn backward(&mut self, output: ValueId) {
-        self.nodes[output.0].grad = 1.0;
-        for index in (0..=output.0).rev() {
-            let contributions = self.local_backward(ValueId(index));
-            for (parent, grad) in contributions {
-                self.nodes[parent.0].grad += grad;
-            }
-        }
-    }
-
-    /// Returns `(parent, d(output)/d(parent))` for every parent of `id`.
-    ///
-    /// `d(output)/d(parent)` is the local derivative multiplied by the
-    /// downstream gradient `node.grad`. Contributions from a value that is
-    /// used more than once are summed by the caller.
-    fn local_backward(&self, id: ValueId) -> Vec<(ValueId, f64)> {
-        let node = &self.nodes[id.0];
-        let g = node.grad;
-        match node.op {
-            Op::Leaf => Vec::new(),
-            Op::Add(a, b) => vec![(a, g), (b, g)],
-            Op::Sub(a, b) => vec![(a, g), (b, -g)],
-            Op::Mul(a, b) => vec![(a, self.value(b) * g), (b, self.value(a) * g)],
-            Op::Div(..) => todo!("division"),
-            Op::Pow(..) => todo!("power"),
-            Op::Neg(..) => todo!("negation"),
-            Op::Exp(..) => todo!("exponential"),
-            Op::Log(..) => todo!("logarithm"),
-            Op::Tanh(..) => todo!("hyperbolic tangent"),
-            Op::Relu(..) => todo!("rectified linear unit"),
-        }
-    }
-
-    fn push(&mut self, node: Node) -> ValueId {
+    fn push(&mut self, op: Op) -> ValueId {
+        let data = op.forward(|id| self.value(id));
         let id = ValueId(self.nodes.len());
-        self.nodes.push(node);
+        self.nodes.push(Node { data, op });
         id
     }
+}
+
+/// The derivative of one output with respect to every node in a [`Graph`].
+///
+/// A gradient borrows the graph immutably, so several gradients can exist
+/// at once. Nodes are visited in reverse insertion order, so every node's
+/// gradient is complete before it is passed on to its parents.
+pub struct Gradient<'a> {
+    graph: &'a Graph,
+    nodes: Vec<f64>,
+}
+
+impl<'a> Gradient<'a> {
+    /// Backpropagates from `output`, which is normally a scalar loss.
+    ///
+    /// The seed gradient is 1, because `d(output)/d(output) = 1`.
+    pub fn new(graph: &'a Graph, output: ValueId) -> Self {
+        let mut nodes = vec![0.0; graph.len()];
+        nodes[output.0] = 1.0;
+        for index in (0..=output.0).rev() {
+            let node = &graph.nodes[index];
+            node.op.backward(node.data, nodes[index], |parent| graph.value(parent), |parent, contribution| {
+                nodes[parent.0] += contribution;
+            });
+        }
+        Self { graph, nodes }
+    }
+
+    pub fn value(&self, id: ValueId) -> f64 { self.graph.value(id) }
+
+    pub fn grad(&self, id: ValueId) -> f64 { self.nodes[id.0] }
 }
