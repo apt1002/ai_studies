@@ -96,13 +96,29 @@ impl Op {
                 accumulate(a, read(b) * g);
                 accumulate(b, read(a) * g);
             }
-            Op::Div(..) => todo!("division"),
-            Op::Pow(..) => todo!("power"),
-            Op::Neg(..) => todo!("negation"),
-            Op::Exp(..) => todo!("exponential"),
-            Op::Log(..) => todo!("logarithm"),
-            Op::Tanh(..) => todo!("hyperbolic tangent"),
-            Op::Relu(..) => todo!("rectified linear unit"),
+            Op::Div(a, b) => {
+                let g_over_b = g / read(b);
+                accumulate(a, g_over_b);
+                accumulate(b, -output * g_over_b);
+            },
+            Op::Pow(a, n) => {
+                accumulate(a, n * read(a).powf(n - 1.0) * g);
+            },
+            Op::Neg(a) => {
+                accumulate(a, -g);
+            },
+            Op::Exp(a) => {
+                accumulate(a, output * g);
+            },
+            Op::Log(a) => {
+                accumulate(a, g / read(a));
+            },
+            Op::Tanh(a) => {
+                accumulate(a, (1.0 - output * output) * g);
+            },
+            Op::Relu(a) => {
+                accumulate(a, if read(a) > 0.0 { g } else { 0.0 });
+            },
         }
     }
 }
