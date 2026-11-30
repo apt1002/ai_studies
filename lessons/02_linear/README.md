@@ -39,46 +39,36 @@ That is one chain of ordinary operations, and Lesson 1 already gives you
 every derivative you need. The only new ideas are the sum, the mean, and
 the fact that all the samples share the same parameter leaves.
 
-## Your task
+## The exercise, and its answer
 
-Implement `LinearModel::forward` in `crates/linear/src/model.rs`. It
-should build the graph and return a `Forward` naming three nodes:
-
-- `weight`: the leaf holding `self.weight`
-- `bias`: the leaf holding `self.bias`
-- `loss`: the mean-squared-error node
-
-Then run:
+The exercise was to implement `LinearModel::forward` in
+`crates/linear/src/model.rs`: build the graph and return a `Forward`
+naming the weight leaf, the bias leaf, and the loss node. The worked
+solution is now in place. Read it alongside the hints below.
 
 ```console
 cargo test -p linear
-```
-
-Eight tests fail at the moment. The useful ones to watch are
-`loss_gradient_matches_finite_differences`, which checks your graph
-against a numerical derivative, and
-`exact_data_converges_to_the_true_parameters`, which checks that descent
-actually finds the right line.
-
-You can also watch it learn:
-
-```console
 cargo run -p linear --example fit_a_line
 ```
 
-## Hints
+The second command prints the loss as it falls. On noisy data it settles
+near `0.003` with `weight = 3.020` and `bias = 1.992`, against true values
+of `3` and `2`. The gap is the noise, not a bug.
+
+## Notes on the solution
 
 - Create the parameter leaves once, outside the loop over samples. Every
-  sample must use the same nodes, or gradients will not accumulate
-  correctly.
+  sample must use the same nodes, or the loss will not be the mean square
+  of the same model for every sample.
 - Start the sum at zero. One clean way to build a sum over a variable
   number of samples is to begin with `let mut total = graph.leaf(0.0);`
   and then `total = graph.add(total, term)` inside the loop. Each step
   creates a new node, and the final `total` is the sum.
-- Divide by `n` at the end to get the mean. Dividing by a constant is a
-  `graph.div` with a leaf holding `n`, or a `graph.mul` by `1.0 / n`.
+- Divide by `n` at the end to get the mean. The solution multiplies by a
+  leaf holding `1.0 / n`, which is one node cheaper than dividing by
+  `n` and numerically identical here.
 - An independent `f64` mean-squared-error already exists as
-  `LinearModel::loss`. Your graph must agree with it. That is why one
+  `LinearModel::loss`. The graph must agree with it. That is why one
   test compares them.
 - Watch out for `graph.add(a, graph.leaf(2.0))`: `graph` would be
   borrowed mutably twice and will not compile. Bind the constant to a
@@ -94,10 +84,14 @@ on the test data reaches about `1e287` while staying finite. If you try
 that, the numbers become nonsensical long before the guard fires. The
 history is the honest signal.
 
-Second, the bias matters more than it looks. Data with `x` spread evenly
-around zero makes the weight easy to learn and the bias harder, because
-the bias gradient is the average error. Try fitting data with `x` in
-`[0, 1]` instead of `[-1, 1]` and watch the bias lag.
+Second, centring the data matters. With `x` spread symmetrically around
+zero, the two parameters are independent and each converges at its own
+rate. With `x` in `[0, 1]`, weight and bias are correlated: changing one
+can partly cancel the other. Descent then has to move them together, so
+both converge more slowly. After 150 steps on exact data, `[-1, 1)` has
+reached zero loss while `[0, 1)` is still at `0.0036`. This is the
+conditioning of the problem, and it is the same phenomenon that makes
+feature normalisation important for real models.
 
 ## Why this is not yet a neural network
 
@@ -105,6 +99,13 @@ It is a neural network with one linear unit and no hidden layer. The step
 from here to a multilayer perceptron is a hidden layer with a non-linear
 activation, and the chain rule doing exactly what it does now, one layer
 deeper.
+
+## An edge case worth seeing
+
+With a single sample at `x = 0`, the weight has no effect on the loss, so
+its gradient is exactly zero while the bias gradient is not. That is
+identifiability showing up as arithmetic: one point cannot pin down a
+slope. `a_lone_sample_at_zero_cannot_determine_the_weight` records it.
 
 ## Questions to answer yourself
 

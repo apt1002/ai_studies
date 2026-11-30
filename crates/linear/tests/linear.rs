@@ -131,3 +131,16 @@ fn empty_dataset_is_rejected() {
     let dataset = Dataset::new(Vec::new());
     let _ = descend(LinearModel::zero(), &dataset, TrainConfig::new(0.1, 10));
 }
+
+#[test]
+fn a_lone_sample_at_zero_cannot_determine_the_weight() {
+    // With one point and x = 0, the weight has no effect on the loss, so
+    // its gradient is zero. The bias does affect the loss, so it moves.
+    let dataset = Dataset::new(vec![Sample { x: 0.0, y: 3.0 }]);
+    let model = LinearModel::new(5.0, 0.0);
+    let mut graph = micrograd::Graph::new();
+    let forward = model.forward(&mut graph, &dataset);
+    let gradient = micrograd::Gradient::new(&graph, forward.loss);
+    assert_eq!(gradient.grad(forward.weight), 0.0);
+    assert_eq!(gradient.grad(forward.bias), -6.0);
+}

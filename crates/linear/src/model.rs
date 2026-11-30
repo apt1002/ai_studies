@@ -47,8 +47,6 @@ impl LinearModel {
     /// The parameters are copied into fresh leaves, so the graph does not
     /// borrow the model. The returned [`Forward`] names the leaves that
     /// hold the gradients we want.
-    // `self.weight` and `self.bias` are copied into leaves here.
-    #[allow(unused_variables)]
     pub fn forward(&self, graph: &mut Graph, dataset: &Dataset) -> Forward {
         let recip_count = graph.leaf(1.0 / (dataset.len() as f64));
         let weight = graph.leaf(self.weight);
@@ -61,10 +59,10 @@ impl LinearModel {
             let predict = graph.add(weight_times_x, bias);
             let error = graph.sub(predict, y);
             let error2 = graph.mul(error, error);
-            total = graph.add(total, error2)
+            total = graph.add(total, error2);
         }
         let loss = graph.mul(total, recip_count);
-        Forward {weight, bias, loss}
+        Forward { weight, bias, loss }
     }
 }
 

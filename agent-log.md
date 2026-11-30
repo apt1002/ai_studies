@@ -107,3 +107,21 @@
 - Borrow friction hit immediately: `graph.div(total, graph.leaf(n))`
   is E0499. Documented in lesson and agent log.
 - 4 pass, 8 fail.
+
+## 2026-11-30 Lesson 2 accepted
+
+- Reviewed `apt1002` `9c05c1e`: `forward` correct. Full suite passes.
+- Extra checks beyond tests: single sample (grads -18, -9) matches finite
+  differences; singleton at x=0 gives dw=0, db=-6 (identifiability);
+  empty dataset gives NaN loss, but `descend` rejects empty datasets.
+- Alistair opted to keep repo `AGENTS.md`, byte-identical to the `##
+  Style` section of `~/AGENTS.md`. Duplication accepted deliberately.
+  Implication: edits must be made in both places; note in plan.
+- Cleanup: removed stale `#[allow(unused_variables)]`; added semicolon and
+  spaces in struct literal; added
+  `a_lone_sample_at_zero_cannot_determine_the_weight`.
+- Corrected a false claim in the lesson. I had written that shifted data
+  makes the bias lag. Measurement: shifted [0,1) after 150 steps has
+  w_err 0.028, b_err 0.015, so weight lags, not bias. Rewrote the
+  paragraph as a conditioning/correlation point.
+- Lesson 2 closed. 13 linear tests, 19 micrograd tests, 1 doctest.

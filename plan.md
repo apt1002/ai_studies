@@ -2,18 +2,19 @@
 
 ## Current
 
-- [in progress] Lesson 2: linear regression and gradient descent.
-  Engine and training loop in `crates/linear`; exercise is
-  `LinearModel::forward`. Lesson in `lessons/02_linear/README.md`.
+- [in progress] Lesson 3: a multilayer perceptron. Needs a hidden layer,
+  a non-linear activation, and a lesson.
 
 ## Done
 
 - [done] Lesson 1: scalar autograd. Engine in `crates/micrograd`, lesson
   in `lessons/01_autograd/README.md`, 19 tests plus a doctest.
+- [done] Lesson 2: linear regression and gradient descent. Crate
+  `crates/linear`, lesson in `lessons/02_linear/README.md`, 13 tests.
 
 ## Next
 
-- [todo] A small multilayer perceptron, with a training example.
+- [todo] Replace scalars with a tensor engine and matrix multiplication.
 - [todo] Replace scalars with a tensor engine and matrix multiplication.
 - [todo] Transformer language model.
 - [todo] Reinforcement learning.
@@ -41,6 +42,8 @@
 - The opening commit of lesson `NN` is tagged `lesson-NN-exercise`. That
   tag is the clean, answer-free starting point for the lesson.
 - Keep answer edits inside exercise regions so rebases stay clean.
+- `AGENTS.md` is version-controlled and duplicates the `## Style`
+  section of `~/AGENTS.md`. Edit both together.
 
 ## Toolchain
 
