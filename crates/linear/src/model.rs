@@ -50,7 +50,21 @@ impl LinearModel {
     // `self.weight` and `self.bias` are copied into leaves here.
     #[allow(unused_variables)]
     pub fn forward(&self, graph: &mut Graph, dataset: &Dataset) -> Forward {
-        todo!("build the mean-squared-error graph for the dataset")
+        let recip_count = graph.leaf(1.0 / (dataset.len() as f64));
+        let weight = graph.leaf(self.weight);
+        let bias = graph.leaf(self.bias);
+        let mut total = graph.leaf(0.0);
+        for sample in dataset.samples() {
+            let x = graph.leaf(sample.x);
+            let y = graph.leaf(sample.y);
+            let weight_times_x = graph.mul(weight, x);
+            let predict = graph.add(weight_times_x, bias);
+            let error = graph.sub(predict, y);
+            let error2 = graph.mul(error, error);
+            total = graph.add(total, error2)
+        }
+        let loss = graph.mul(total, recip_count);
+        Forward {weight, bias, loss}
     }
 }
 
