@@ -14,8 +14,7 @@
 
 ## Next
 
-- [todo] Replace scalars with a tensor engine and matrix multiplication.
-- [todo] Replace scalars with a tensor engine and matrix multiplication.
+- [todo] Batched tensors, broadcasting, and matrix multiplication.
 - [todo] Transformer language model.
 - [todo] Reinforcement learning.
 - [todo] Quantisation, mixture of experts, and looping.
@@ -48,9 +47,3 @@
 ## Toolchain
 
 - Rust edition 2024, workspace resolver 3, Rust 1.85 or later.
-
-## Design notes
-
-- `Op` owns forward and local backward rules, so `Graph` only stores.
-- `Gradient<'a>` owns `Vec<f64>` and borrows `&Graph`, so one graph can
-  support several gradients and there is no borrow conflict.
