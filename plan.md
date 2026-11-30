@@ -2,12 +2,16 @@
 
 ## Current
 
-- [in progress] Lesson 1: scalar autograd. The engine and tests are in
-  `crates/micrograd`; the exercises are in `lessons/01_autograd/README.md`.
+- [in progress] Lesson 2: linear regression and gradient descent using
+  `micrograd`. Needs a training loop and a lesson.
+
+## Done
+
+- [done] Lesson 1: scalar autograd. Engine in `crates/micrograd`, lesson
+  in `lessons/01_autograd/README.md`, 19 tests plus a doctest.
 
 ## Next
 
-- [todo] Linear regression and gradient descent using `micrograd`.
 - [todo] A small multilayer perceptron, with a training example.
 - [todo] Replace scalars with a tensor engine and matrix multiplication.
 - [todo] Transformer language model.
@@ -15,8 +19,8 @@
 - [todo] Quantisation, mixture of experts, and looping.
 - [todo] GPU work with Vulkan and OpenCL.
 - [deferred] Generate a question-only workbook for future students. Each
-  lesson's opening commit is tagged, and answers are confined to exercise
-  regions, so the artifact can be produced later if it proves worthwhile.
+  lesson's opening commit is tagged, so the artifact can be produced
+  later if it proves worthwhile.
 
 ## Conventions
 
@@ -35,6 +39,7 @@
   through `apt1002`.
 - The opening commit of lesson `NN` is tagged `lesson-NN-exercise`. That
   tag is the clean, answer-free starting point for the lesson.
+- Keep answer edits inside exercise regions so rebases stay clean.
 
 ## Toolchain
 

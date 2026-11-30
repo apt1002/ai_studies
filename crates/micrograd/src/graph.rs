@@ -67,13 +67,11 @@ impl Op {
 
     /// Pushes the output gradient back to the inputs of this operation.
     ///
-    /// `output` is this node's value, which `exp` and `tanh` reuse.
-    /// `output_gradient` is `d(loss)/d(this node)`. `read` returns an
-    /// input's value. `accumulate(parent, contribution)` adds
+    /// `output` is this node's value, which `div`, `exp`, and `tanh`
+    /// reuse. `output_gradient` is `d(loss)/d(this node)`. `read` returns
+    /// an input's value. `accumulate(parent, contribution)` adds
     /// `contribution` to the parent's gradient; addition is needed
     /// because a value may be used more than once.
-    // `output` is read by the `exp` and `tanh` rules.
-    #[allow(unused_variables)]
     fn backward(
         &self,
         output: f64,
@@ -97,28 +95,18 @@ impl Op {
                 accumulate(b, read(a) * g);
             }
             Op::Div(a, b) => {
+                // output = read(a) / read(b), so
+                // d/da = 1/b and d/db = -output/b.
                 let g_over_b = g / read(b);
                 accumulate(a, g_over_b);
                 accumulate(b, -output * g_over_b);
-            },
-            Op::Pow(a, n) => {
-                accumulate(a, n * read(a).powf(n - 1.0) * g);
-            },
-            Op::Neg(a) => {
-                accumulate(a, -g);
-            },
-            Op::Exp(a) => {
-                accumulate(a, output * g);
-            },
-            Op::Log(a) => {
-                accumulate(a, g / read(a));
-            },
-            Op::Tanh(a) => {
-                accumulate(a, (1.0 - output * output) * g);
-            },
-            Op::Relu(a) => {
-                accumulate(a, if read(a) > 0.0 { g } else { 0.0 });
-            },
+            }
+            Op::Pow(a, n) => accumulate(a, n * read(a).powf(n - 1.0) * g),
+            Op::Neg(a) => accumulate(a, -g),
+            Op::Exp(a) => accumulate(a, output * g),
+            Op::Log(a) => accumulate(a, g / read(a)),
+            Op::Tanh(a) => accumulate(a, (1.0 - output * output) * g),
+            Op::Relu(a) => accumulate(a, if read(a) > 0.0 { g } else { 0.0 }),
         }
     }
 }

@@ -72,3 +72,20 @@
 - Corrected an overclaim: Relu *can* use `output > 0`; it agrees with
   `read(a) > 0` including at x == 0 and -0.0. The table still uses `read`
   merely for obviousness.
+
+## 2026-11-30 Lesson 1 accepted
+
+- Reviewed `apt1002` `b41580c`: all seven rules correct.
+- Independent fuzz in `/tmp/review`: grid of 8x8 for binary ops, several
+  points per unary, plus a deep chain using every rule. All pass.
+  Tolerance 1e-4 relative; finite difference step 1e-6.
+- `Div` reuses `output` for `-output * g / b`, which is correct and
+  cheaper than `-read(a) * g / read(b)^2`. Documented it.
+- Removed stale `#[allow(unused_variables)]` (output is now used by Div,
+  Exp, Tanh). Tidied arms to single-line where they fit.
+- Added `crates/micrograd/tests/fuzz.rs` (grid + deep chain). 19 tests,
+  1 doctest.
+- `main` fast-forwarded to b41580c, then polish committed on top.
+- API usability note: `g.add(a, g.leaf(2.0))` does not borrow-check
+  (E0499): `g` is borrowed mutably twice. Needs a temporary local.
+  Consider accepting `f64` operands later, or accept the friction.

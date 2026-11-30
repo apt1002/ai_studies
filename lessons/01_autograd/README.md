@@ -54,15 +54,15 @@ per loss.
 `Op::forward` and the derivative rules for `Add`, `Sub`, and `Mul` are
 worked examples. The other rules contain `todo!()`.
 
-## Your task
+## The task, and its answer
 
-Implement the remaining arms of `Op::backward`:
+The exercise was to implement the remaining arms of `Op::backward`:
+`Div`, `Pow`, `Neg`, `Exp`, `Log`, `Tanh`, and `Relu`. The worked solution
+is now in `crates/micrograd/src/graph.rs`. Read it alongside the table
+below and convince yourself that each line is the chain rule applied
+locally.
 
-```text
-Div, Pow, Neg, Exp, Log, Tanh, Relu
-```
-
-Use `Add`, `Sub`, and `Mul` as models. The signature is:
+The signature is:
 
 ```rust
 fn backward(
@@ -88,8 +88,9 @@ Then run:
 cargo test -p micrograd
 ```
 
-Seven tests currently fail. That is expected; each one names the rule it
-needs. Use a filtered run when the output is noisy:
+All tests pass. If you are working through this as an exercise, restore
+the `todo!()` markers and each failing test will name the rule it needs.
+Use a filtered run when the output is noisy:
 
 ```console
 cargo test -p micrograd division_gradient
@@ -129,11 +130,11 @@ f'(x) ~= (f(x + h) - f(x - h)) / (2h)
 It is slow and approximate, so we use it only as an oracle in tests, never
 for training.
 
-## When the tests pass
+## What comes next
 
-You will have a working autograd engine. Then we can use it to train a
-linear model and a small multilayer perceptron, and see the same ideas at
-work in a language model.
+You now have a working autograd engine. The next lesson uses it to train a
+linear model, then a small multilayer perceptron. The same ideas reappear,
+scaled up, in a language model.
 
 ## Questions to answer yourself
 
@@ -145,3 +146,10 @@ work in a language model.
    it not matter in practice?
 5. Why does `Gradient` own its own vector instead of writing into the
    nodes?
+
+## Note on Rust ergonomics
+
+Expressions like `graph.add(a, graph.leaf(2.0))` do not compile: `graph`
+would be borrowed mutably twice. Bind the leaf to a local first. This is
+normal for arena APIs, and it is why the tests read as a sequence of
+statements.
