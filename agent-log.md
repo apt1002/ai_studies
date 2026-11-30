@@ -89,3 +89,21 @@
 - API usability note: `g.add(a, g.leaf(2.0))` does not borrow-check
   (E0499): `g` is borrowed mutably twice. Needs a temporary local.
   Consider accepting `f64` operands later, or accept the friction.
+
+## 2026-11-30 Lesson 2 scaffold
+
+- New crate `crates/linear` with `data`, `model`.
+- Given to learner: dataset generator (LCG, deterministic), model with
+  `predict`/`loss` in plain f64, `descend` loop, non-finite guard,
+  `History`, example.
+- Exercise: `LinearModel::forward` builds MSE graph.
+- Thresholds tuned in `/tmp/l2` with reference implementation:
+  exact data lr 0.1 for 300 steps -> loss < 1e-8; noisy 0.1 -> w within
+  0.2, loss 3.06e-3.
+- Guard lesson: at lr 2.0 loss reaches 1e287 finite, so guard does not
+  fire. Renamed panic message from "diverged" to "non-finite step" to
+  avoid overclaiming. Divergence test uses lr 3.0, which overflows.
+  Critical lr for weight is 1/E[x^2] ~= 2.73; bias dynamics are slower.
+- Borrow friction hit immediately: `graph.div(total, graph.leaf(n))`
+  is E0499. Documented in lesson and agent log.
+- 4 pass, 8 fail.

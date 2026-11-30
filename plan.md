@@ -2,8 +2,9 @@
 
 ## Current
 
-- [in progress] Lesson 2: linear regression and gradient descent using
-  `micrograd`. Needs a training loop and a lesson.
+- [in progress] Lesson 2: linear regression and gradient descent.
+  Engine and training loop in `crates/linear`; exercise is
+  `LinearModel::forward`. Lesson in `lessons/02_linear/README.md`.
 
 ## Done
 
