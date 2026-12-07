@@ -2,15 +2,8 @@
 
 ## Current
 
-- [in progress] Lesson 3: a multilayer perceptron. Needs a hidden layer,
-  a non-linear activation, and a lesson.
-
-## Done
-
-- [done] Lesson 1: scalar autograd. Engine in `crates/micrograd`, lesson
-  in `lessons/01_autograd/README.md`, 19 tests plus a doctest.
-- [done] Lesson 2: linear regression and gradient descent. Crate
-  `crates/linear`, lesson in `lessons/02_linear/README.md`, 13 tests.
+- [in progress] Lesson 3: a multilayer perceptron. Exercise in
+  `crates/mlp`; guide in `lessons/03_mlp/README.md`.
 
 ## Next
 

@@ -125,3 +125,20 @@
   w_err 0.028, b_err 0.015, so weight lags, not bias. Rewrote the
   paragraph as a conditioning/correlation point.
 - Lesson 2 closed. 13 linear tests, 19 micrograd tests, 1 doctest.
+
+## 2026-12-07 Lesson 3 scaffold
+
+- Added `crates/mlp` with a fixed two-neuron tanh hidden layer and seven
+  named parameters. `Mlp::predict`, `loss`, and `step` are supplied;
+  `Mlp::forward` is the learner exercise.
+- Added hand-calculated loss, graph agreement, all-parameter finite
+  difference, and one-step descent tests. The graph tests intentionally
+  fail at `todo!()` until the learner implements the exercise.
+- Independently checked the chosen one-step case in Python: loss falls
+  from 0.7118644308 to 0.6966026874 at learning rate 0.01.
+- Cargo and rustc were installed after the scaffold was prepared. On
+  `main`, `cargo check --workspace --all-targets --locked` passed, as did
+  the 31 existing tests and one doctest. The 2 independent MLP tests
+  passed, while its 3 graph tests failed only at the intended `todo!()`.
+  `rustfmt` and `clippy` are absent; `git diff --check` and line-length
+  checks pass.
