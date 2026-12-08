@@ -18,20 +18,21 @@ The training target is the mean squared error across the samples. The
 test data follows `y = x²` at five points. A straight line cannot fit
 all five, so it gives the hidden layer something useful to learn.
 
-## Your exercise
+## The exercise and its answer
 
-Implement `Mlp::forward` in `crates/mlp/src/lib.rs`. It should build the
-prediction and mean squared error as a `Graph`, then return a `Forward`
-holding the seven parameter leaves and the loss node. The parameter order
-is two input weights, two hidden biases, two output weights, then the
-output bias.
+The exercise was to implement `Mlp::forward` in `crates/mlp/src/lib.rs`.
+The worked solution builds the prediction and mean squared error as a
+`Graph`, then returns a `Forward` holding the seven parameter leaves and
+the loss node. The parameter order is two input weights, two hidden
+biases, two output weights, then the output bias.
 
-Create the parameter leaves **once**, before visiting the samples. Reuse
-them for every sample. Each sample has its own input and target leaves.
-Start the total squared error at zero, add each sample's squared error,
-then divide by the number of samples. `Mlp::predict` and `Mlp::loss` show
-the same calculation with plain `f64` values. `Mlp::step` shows how the
-graph and its parameter gradients are used to update the model.
+The solution creates the parameter leaves **once**, before visiting the
+samples, and reuses them for every sample. Each sample has its own input
+and target leaves. It starts the total squared error at zero, adds each
+sample's squared error, then divides by the number of samples.
+`Mlp::predict` and `Mlp::loss` show the same calculation with plain
+`f64` values. `Mlp::step` shows how the graph and its parameter gradients
+are used to update the model.
 
 Run the exercise tests with:
 
@@ -39,9 +40,8 @@ Run the exercise tests with:
 cargo test -p mlp
 ```
 
-The graph and training tests will fail at `todo!()` until you complete
-`forward`. `every_parameter_gradient_matches_finite_differences` checks
-the gradient of each of the seven parameters independently.
+All tests pass. `every_parameter_gradient_matches_finite_differences`
+checks the gradient of each of the seven parameters independently.
 
 ## Think before coding
 
@@ -50,5 +50,5 @@ the gradient of each of the seven parameters independently.
 2. Where does the nonlinearity enter? What happens if you remove `tanh`?
 3. Why must the parameter leaves be shared across the five samples?
 
-After the tests pass, tell me what you noticed, or show me a failing test.
-I will review the implementation and help with the next step.
+Notice that every sample adds to the gradients of the same seven leaves.
+That is how one update uses information from the whole dataset.

@@ -142,3 +142,15 @@
   passed, while its 3 graph tests failed only at the intended `todo!()`.
   `rustfmt` and `clippy` are absent; `git diff --check` and line-length
   checks pass.
+
+## 2026-12-08 Lesson 3 accepted
+
+- Reviewed the final `alex` tree against `main`, ignoring intermediate
+  commits. `Mlp::forward` creates each parameter leaf once, reuses it
+  across samples, applies `tanh` to both hidden neurons, and computes
+  mean squared error. The returned parameter order is correct.
+- In an archive of `alex`, all 36 tests and the doctest passed. Cargo
+  check passed. Clippy and rustfmt are still unavailable.
+- Integrated the answer on `main` with naming and spacing cleanup. The
+  `alex` branch also contains an unrelated Emacs backup ignore rule;
+  that change is outside the exercise and was not integrated.

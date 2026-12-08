@@ -1,10 +1,5 @@
 # Plan
 
-## Current
-
-- [in progress] Lesson 3: a multilayer perceptron. Exercise in
-  `crates/mlp`; guide in `lessons/03_mlp/README.md`.
-
 ## Next
 
 - [todo] Batched tensors, broadcasting, and matrix multiplication.
@@ -27,6 +22,8 @@
 
 - `main` holds the course and the current exercise. It is red only for
   the lesson in progress. It is never force-pushed.
+- `alex` holds Alex's answers. Review the final diff against `main` and
+  integrate accepted work on `main`.
 - `apt1002` holds Alistair's answers. It is rebased on `main`, never
   merged from it, and pushed with `--force-with-lease`.
 - When a lesson is finished it is reviewed and `main` is fast-forwarded

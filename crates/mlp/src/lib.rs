@@ -81,8 +81,46 @@ impl Mlp {
     /// Panics if `samples` is empty.
     pub fn forward(&self, graph: &mut Graph, samples: &[Sample]) -> Forward {
         assert!(!samples.is_empty(), "cannot compute loss on empty samples");
-        let _ = graph;
-        todo!("Lesson 3: build the network and mean squared error graph")
+        let p = self.parameters;
+        let input_weight_0 = graph.leaf(p.input_weights[0]);
+        let input_weight_1 = graph.leaf(p.input_weights[1]);
+        let hidden_bias_0 = graph.leaf(p.hidden_biases[0]);
+        let hidden_bias_1 = graph.leaf(p.hidden_biases[1]);
+        let output_weight_0 = graph.leaf(p.output_weights[0]);
+        let output_weight_1 = graph.leaf(p.output_weights[1]);
+        let output_bias = graph.leaf(p.output_bias);
+
+        let mut total = graph.leaf(0.0);
+        for sample in samples {
+            let x = graph.leaf(sample.x);
+            let y = graph.leaf(sample.y);
+
+            let weighted_0 = graph.mul(input_weight_0, x);
+            let sum_0 = graph.add(weighted_0, hidden_bias_0);
+            let hidden_0 = graph.tanh(sum_0);
+            let output_0 = graph.mul(output_weight_0, hidden_0);
+
+            let weighted_1 = graph.mul(input_weight_1, x);
+            let sum_1 = graph.add(weighted_1, hidden_bias_1);
+            let hidden_1 = graph.tanh(sum_1);
+            let output_1 = graph.mul(output_weight_1, hidden_1);
+
+            let sum = graph.add(output_0, output_1);
+            let prediction = graph.add(sum, output_bias);
+            let error = graph.sub(prediction, y);
+            let squared_error = graph.mul(error, error);
+            total = graph.add(total, squared_error);
+        }
+
+        let reciprocal_count = graph.leaf(1.0 / samples.len() as f64);
+        let loss = graph.mul(total, reciprocal_count);
+        Forward {
+            parameters: [
+                input_weight_0, input_weight_1, hidden_bias_0, hidden_bias_1,
+                output_weight_0, output_weight_1, output_bias,
+            ],
+            loss,
+        }
     }
 
     /// Takes one gradient descent step and returns the new loss.
