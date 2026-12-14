@@ -1,8 +1,13 @@
 # Plan
 
+## Current
+
+- [in progress] Lesson 4: batched tensors, broadcasting, and matrix
+  multiplication. Exercise in `crates/tensor`; guide in
+  `lessons/04_batched_tensors/README.md`.
+
 ## Next
 
-- [todo] Batched tensors, broadcasting, and matrix multiplication.
 - [todo] Transformer language model.
 - [todo] Reinforcement learning.
 - [todo] Quantisation, mixture of experts, and looping.

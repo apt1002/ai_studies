@@ -154,3 +154,24 @@
 - Integrated the answer on `main` with naming and spacing cleanup. The
   `alex` branch also contains an unrelated Emacs backup ignore rule;
   that change is outside the exercise and was not integrated.
+
+## 2026-12-14 Lesson 4 scaffold
+
+- Added `crates/tensor` with dense row-major `Tensor`, length validation,
+  accessors, `get`, `broadcast_to`, `add`, and `matmul`.
+- Exercise: implement private `broadcast_index` and public
+  `Tensor::matmul`. `broadcast_to` and `add` are given in terms of
+  `broadcast_index`, so one mapping helper covers both broadcasting and
+  batched matmul batch offsets.
+- Shapes align from right; dimension 1 repeats; rank 0 is a scalar.
+  Matmul uses the last two dimensions, requires rank at least 2,
+  broadcasts leading batch dimensions, and checks the inner dimension.
+  This lesson is plain `f64`; autograd is not connected yet.
+- The 14 integration tests give 4 passing and 10 failing at the two
+  intended `todo!()` points on the scaffold. `cargo check --workspace
+  --all-targets --locked` passes after updating `Cargo.lock`.
+- A reference implementation in `/tmp/l4_check` passes all 14 tests.
+  Hand-calculated matrix and broadcast-add outputs were cross-checked
+  with Python.
+- `rustfmt` and `clippy` are still unavailable. `git diff --check`,
+  80-column comment/text, and 120-column code checks pass.
