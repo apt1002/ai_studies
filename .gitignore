@@ -18,3 +18,10 @@ rustc-ice-*.txt
 
 # Alistair's agent prompt is not version-controlled
 prompt.md
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+python/mnist_mlp/data/

@@ -199,3 +199,39 @@
   "dinner" contains "inner"), renamed the shape helper and loop
   variables, and tightened spacing. Updated the lesson README and
   removed the completed Lesson 4 item from `plan.md`.
+
+## 2026-12-15 Python/PyTorch setup
+
+- Created `.venv` with system Python 3.14.4 (pip 25.1.1).
+- Installed `torch==2.15.0+cpu` from the PyTorch CPU index and
+  `numpy==2.5.5` from PyPI. Used the CPU build because no NVIDIA GPU is
+  present.
+- Verified `torch.from_numpy`, autograd, and `pip check`; no broken
+  requirements.
+- Added `requirements.txt` with the direct Python dependencies, ignored
+  `.venv/` and Python caches, and updated `plan.md` with an easier
+  Python/PyTorch neural-network exercise before the transformer lesson.
+- Added development tools at Alistair's request: `pytest==9.2.0` and
+  `ruff==0.17.7`, pinned in `requirements.txt`.
+
+## 2026-12-15 Lesson 5 scaffold
+
+- Chose MNIST digit classification with a one-hidden-layer MLP as the
+  tools-focused PyTorch exercise. Initially put code and tests alongside
+  the guide in `lessons/05_mnist_mlp/`, but this was an unagreed policy
+  change. Moved code and tests to `python/mnist_mlp/`; the guide remains
+  in `lessons/05_mnist_mlp/README.md`, and `plan.md` now records one
+  directory per Python exercise under `python/`.
+- Installed and pinned `torchvision==0.29.2+cpu` (with Pillow as its
+  dependency). MNIST is cached in `python/mnist_mlp/data/` and ignored
+  by Git.
+- Given code: normalized `load_datasets` (`ToTensor` plus MNIST mean/std
+  normalization), deterministic subset `load_loaders`, Adam `fit`, and a
+  runnable `main`. Exercise regions: `MnistMlp.__init__/forward`,
+  `train_epoch`, and `evaluate`.
+- Demo defaults: 10,000 train / 2,000 test samples, batch 128, hidden
+  128, Adam lr 0.003, 3 epochs. Tests use 4,096 / 1,024, hidden 64,
+  lr 0.005, 3 epochs, and requires accuracy > 0.88.
+- On the scaffold, 1 test passes and 4 fail at `NotImplementedError`;
+  `ruff check` passes. A reference implementation in `/tmp/l5_ref`
+  passes all 5 tests in ~9s; the demo reaches 0.9295 accuracy in ~17s.

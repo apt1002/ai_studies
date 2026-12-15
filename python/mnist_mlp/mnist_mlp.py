@@ -1,0 +1,110 @@
+"""A small PyTorch MLP for MNIST digit classification.
+
+See README.md in this directory for the exercise.
+"""
+
+from pathlib import Path
+
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, Subset
+from torchvision import datasets, transforms
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+SEED = 0
+TRAIN_SAMPLES = 10_000
+TEST_SAMPLES = 2_000
+BATCH_SIZE = 128
+HIDDEN_SIZE = 128
+LEARNING_RATE = 0.003
+EPOCHS = 3
+
+
+def load_datasets(data_dir: Path = DATA_DIR) -> tuple[datasets.MNIST, datasets.MNIST]:
+    """Loads the MNIST train and test sets, downloading them if needed."""
+    transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize((0.1307,), (0.3081,)),
+    ])
+    train = datasets.MNIST(root=str(data_dir), train=True, download=True, transform=transform)
+    test = datasets.MNIST(root=str(data_dir), train=False, download=True, transform=transform)
+    return train, test
+
+
+def load_loaders(
+    train_samples: int = TRAIN_SAMPLES,
+    test_samples: int = TEST_SAMPLES,
+    batch_size: int = BATCH_SIZE,
+    seed: int = SEED,
+    data_dir: Path = DATA_DIR,
+) -> tuple[DataLoader, DataLoader]:
+    """Creates deterministic train and test loaders over fixed subsets."""
+    train_dataset, test_dataset = load_datasets(data_dir)
+    generator = torch.Generator().manual_seed(seed)
+    train_loader = DataLoader(
+        Subset(train_dataset, range(train_samples)),
+        batch_size=batch_size,
+        shuffle=True,
+        generator=generator,
+    )
+    test_loader = DataLoader(
+        Subset(test_dataset, range(test_samples)),
+        batch_size=batch_size,
+    )
+    return train_loader, test_loader
+
+
+class MnistMlp(nn.Module):
+    """A one-hidden-layer MLP mapping 28 x 28 images to ten logits."""
+
+    def __init__(self, hidden_size: int = HIDDEN_SIZE) -> None:
+        super().__init__()
+        raise NotImplementedError("Lesson 5: define the classifier layers")
+
+    def forward(self, images: torch.Tensor) -> torch.Tensor:
+        """Returns [batch, 10] logits for a [batch, 1, 28, 28] image batch."""
+        raise NotImplementedError("Lesson 5: compute the class logits")
+
+
+def train_epoch(
+    model: nn.Module,
+    loader: DataLoader,
+    optimizer: torch.optim.Optimizer,
+) -> float:
+    """Trains for one epoch and returns the average cross-entropy loss."""
+    raise NotImplementedError("Lesson 5: run one training epoch")
+
+
+def evaluate(model: nn.Module, loader: DataLoader) -> float:
+    """Returns classification accuracy as a fraction in [0, 1]."""
+    raise NotImplementedError("Lesson 5: evaluate the model")
+
+
+def fit(
+    model: nn.Module,
+    train_loader: DataLoader,
+    test_loader: DataLoader,
+    learning_rate: float = LEARNING_RATE,
+    epochs: int = EPOCHS,
+) -> list[tuple[float, float]]:
+    """Trains with Adam and returns [(train_loss, test_accuracy), ...]."""
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    history: list[tuple[float, float]] = []
+    for epoch in range(1, epochs + 1):
+        train_loss = train_epoch(model, train_loader, optimizer)
+        test_accuracy = evaluate(model, test_loader)
+        history.append((train_loss, test_accuracy))
+        print(f"epoch {epoch}: loss={train_loss:.4f}, accuracy={test_accuracy:.4f}")
+    return history
+
+
+def main() -> None:
+    torch.manual_seed(SEED)
+    train_loader, test_loader = load_loaders()
+    model = MnistMlp()
+    print(f"training on {TRAIN_SAMPLES} images, evaluating on {TEST_SAMPLES}")
+    fit(model, train_loader, test_loader)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,11 @@
 # Plan
 
+## Current
+
+- [in progress] Lesson 5: MNIST digit classification with an MLP in Python
+  and PyTorch. Exercise in `python/mnist_mlp`; guide in
+  `lessons/05_mnist_mlp`.
+
 ## Next
 
 - [todo] Transformer language model.
@@ -13,6 +19,8 @@
 ## Conventions
 
 - Rust workspace in `crates/`; one crate per substantial exercise.
+- Python exercises use `.venv` and `requirements.txt`.
+- Python exercises live in `python/`; one directory per exercise.
 - Lessons and writing for the human reader in `lessons/NN_topic/`.
 - Detailed agent notes in `agent-log.md`.
 - Keep dependencies minimal; discuss any addition first.
@@ -36,3 +44,5 @@
 ## Toolchain
 
 - Rust edition 2024, workspace resolver 3, Rust 1.85 or later.
+- Python 3.14 with PyTorch 2.15 (CPU), torchvision 0.29 (CPU), NumPy 2.5,
+  pytest, and ruff.
