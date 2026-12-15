@@ -175,3 +175,8 @@
   with Python.
 - `rustfmt` and `clippy` are still unavailable. `git diff --check`,
   80-column comment/text, and 120-column code checks pass.
+- Clarified the matmul formula in the Lesson 4 README: `b` is a flat
+  index into the broadcast batch shape, and `left_batch`/`right_batch`
+  come from `broadcast_index`. Corrected a bad count:
+  `[2, 1, 4, 6] @ [1, 3, 6, 5]` has 2 x 3 = 6 matrix products, not
+  4 x 6 = 12; 4, 6, and 5 are matrix dimensions.
