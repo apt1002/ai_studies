@@ -173,28 +173,32 @@ elements. Once `left_batch` and `right_batch` are known, they give the
 starting offset of the two matrices: the batch number multiplied by the
 block size.
 
-## Your exercise
+## The exercise and its answer
 
-Implement `broadcast_index` and `Tensor::matmul` in
-`crates/tensor/src/lib.rs`.
+The exercise was to implement `broadcast_index` and `Tensor::matmul`
+in `crates/tensor/src/lib.rs`. The worked solution is now in place.
 
-- `broadcast_index` maps a flat target index to the matching flat
-  source index. The provided `strides` helper is useful here. Source
-  axes of size 1 and missing leading axes both contribute 0.
-- `matmul` checks the panics documented on the method, finds the
-  broadcast batch shape with `broadcast_shape`, loops over the output
-  batch and matrix entries, and returns a new `Tensor` with the batch
-  shape followed by the output rows and columns.
+- `broadcast_index` walks the target shape from the right, extracting
+  each target coordinate while dividing the flat index down. It ignores
+  source axes of size 1 and any missing leading axes, then rebuilds the
+  matching source flat index without materializing a broadcast tensor.
+- `matmul` splits each operand's shape into its batch shape and its two
+  matrix dimensions, checks rank and inner dimensions, and broadcasts
+  the batch shapes with `broadcast_shape`. For each output batch index
+  it uses `broadcast_index` to find the left and right matrix blocks,
+  then accumulates the inner products in row-major order. The result
+  shape is the broadcast batch shape followed by the output rows and
+  columns.
 
-Run the exercise tests with:
+Run the tests with:
 
 ```console
 cargo test -p tensor
 ```
 
-The layout tests and the two broadcast rejection tests pass immediately.
-The broadcasting value tests and every matrix multiplication test fail at
-`todo!()` until you complete the two functions.
+All tests pass. They cover flat layout, broadcasting, rectangular
+products, batch broadcasting, shared rank-2 weights, and rejected
+shapes.
 
 ## Think before coding
 
@@ -208,5 +212,7 @@ The broadcasting value tests and every matrix multiplication test fail at
 5. For a batch item stored contiguously, why is its flat starting offset
    the batch number multiplied by `rows * columns`?
 
-After the tests pass, tell me what you noticed, or show me a failing
-test. I will review the implementation and help with the next step.
+The solution keeps the last two axes as matrix rows and columns and
+broadcasts every earlier axis. That lets one call serve both a shared
+weight and a batch of different right-hand matrices, such as attention
+keys and values.

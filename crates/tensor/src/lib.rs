@@ -115,9 +115,39 @@ impl Tensor {
     /// Panics if either tensor has rank below 2, the inner dimensions do
     /// not match, or the batch shapes cannot be broadcast together.
     pub fn matmul(&self, other: &Tensor) -> Tensor {
-        let _ = other;
-        todo!("Lesson 4: implement batched matrix multiplication")
+        let (left_batch_shape, left_rows, left_inner) = split_matrix_shape(&self.shape);
+        let (right_batch_shape, right_inner, right_columns) = split_matrix_shape(&other.shape);
+        assert_eq!(left_inner, right_inner, "matmul inner dimensions differ");
+        let mut output_shape = broadcast_shape(left_batch_shape, right_batch_shape);
+        let batch_count = element_count(&output_shape);
+        let mut data = Vec::with_capacity(batch_count * left_rows * right_columns);
+        for batch_index in 0..batch_count {
+            let left_batch = broadcast_index(batch_index, &output_shape, left_batch_shape);
+            let right_batch = broadcast_index(batch_index, &output_shape, right_batch_shape);
+            for row in 0..left_rows {
+                for column in 0..right_columns {
+                    let mut sum = 0.0;
+                    for inner in 0..left_inner {
+                        let left_offset = inner + left_inner * (row + left_rows * left_batch);
+                        let right_offset = column + right_columns * (inner + right_inner * right_batch);
+                        sum += self.data[left_offset] * other.data[right_offset];
+                    }
+                    data.push(sum);
+                }
+            }
+        }
+        output_shape.push(left_rows);
+        output_shape.push(right_columns);
+        Tensor::new(output_shape, data)
     }
+}
+
+/// Splits a shape into its broadcast batch shape, row count, and column
+/// count.
+fn split_matrix_shape(shape: &[usize]) -> (&[usize], usize, usize) {
+    let rank = shape.len();
+    assert!(rank >= 2, "matmul requires rank at least 2");
+    (&shape[..rank - 2], shape[rank - 2], shape[rank - 1])
 }
 
 fn element_count(shape: &[usize]) -> usize { shape.iter().product() }
@@ -159,6 +189,19 @@ fn broadcast_shape(lhs: &[usize], rhs: &[usize]) -> Vec<usize> {
 /// right, missing leading axes contribute 0, and an axis of size 1 in
 /// `source_shape` contributes 0 regardless of its target coordinate.
 fn broadcast_index(target_flat: usize, target_shape: &[usize], source_shape: &[usize]) -> usize {
-    let _ = (target_flat, target_shape, source_shape);
-    todo!("Lesson 4: map a broadcast target index to its source index")
+    let padding = target_shape.len() - source_shape.len();
+    let mut remaining = target_flat;
+    let mut source_flat = 0;
+    let mut source_stride = 1;
+    for source_axis in (0..source_shape.len()).rev() {
+        let target_size = target_shape[padding + source_axis];
+        let source_size = source_shape[source_axis];
+        if source_size != 1 {
+            assert_eq!(source_size, target_size, "source sizes above 1 must equal target sizes");
+            source_flat += source_stride * (remaining % target_size);
+            source_stride *= target_size;
+        }
+        remaining /= target_size;
+    }
+    source_flat
 }

@@ -180,3 +180,22 @@
   come from `broadcast_index`. Corrected a bad count:
   `[2, 1, 4, 6] @ [1, 3, 6, 5]` has 2 x 3 = 6 matrix products, not
   4 x 6 = 12; 4, 6, and 5 are matrix dimensions.
+
+## 2026-12-15 Lesson 4 accepted
+
+- Reviewed the final `alex` tree against `main`, ignoring intermediate
+  commits. `Tensor::matmul` splits each shape into batch dimensions and
+  matrix rows/columns, checks rank and inner dimensions, broadcasts the
+  batch shapes, maps each output batch through `broadcast_index`, and
+  accumulates row-major products.
+- Exhaustively checked `broadcast_index` against a stride-based
+  reference over 2,910 source/target index pairs (ranks 0-3, sizes
+  1-3). All match.
+- In an archive of `alex`, all 50 workspace tests and the doctest
+  passed. After integration, `cargo check --workspace --all-targets
+  --locked` also passes.
+- Integrated on `main` with cleanup: fixed the inner-dimension panic
+  text (it said "dinner dimensions", which matched the test only because
+  "dinner" contains "inner"), renamed the shape helper and loop
+  variables, and tightened spacing. Updated the lesson README and
+  removed the completed Lesson 4 item from `plan.md`.
