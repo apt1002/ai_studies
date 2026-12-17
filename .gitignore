@@ -19,6 +19,9 @@ rustc-ice-*.txt
 # Alistair's agent prompt is not version-controlled
 prompt.md
 
+# Emacs droppings
+*~
+
 # Python
 .venv/
 __pycache__/
