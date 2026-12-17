@@ -116,11 +116,15 @@ def fit(
     """Trains with Adam and returns [(train_loss, test_accuracy), ...]."""
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     history: list[tuple[float, float]] = []
-    for epoch in range(1, epochs + 1):
-        train_loss = train_epoch(model, train_loader, optimizer)
+    for epoch in range(epochs + 1):
+        if epoch>0:
+            train_loss = train_epoch(model, train_loader, optimizer)
+        else:
+            train_loss = 99
+        train_accuracy = evaluate(model, train_loader)
         test_accuracy = evaluate(model, test_loader)
         history.append((train_loss, test_accuracy))
-        print(f"epoch {epoch}: loss={train_loss:.4f}, accuracy={test_accuracy:.4f}")
+        print(f"epoch {epoch}: loss={train_loss:.4f}, train_accuracy={train_accuracy:.4f}, test_accuracy={test_accuracy:.4f}")
     return history
 
 
