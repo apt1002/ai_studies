@@ -73,21 +73,22 @@ Some details matter:
   `evaluate`. The tests check both modes.
 - `evaluate` returns accuracy as a fraction in `[0, 1]`.
 
-## Your exercise
+## The exercise and its answer
 
-Implement the exercise regions in `python/mnist_mlp/mnist_mlp.py`:
+The exercise was to implement the classifier, one training epoch, and
+evaluation in `python/mnist_mlp/mnist_mlp.py`. The worked solution is now
+in place.
 
-- `MnistMlp.__init__`: define the layers for one hidden layer with width
-  `hidden_size` and a ReLU activation.
-- `MnistMlp.forward`: flatten the input images and return `[batch, 10]`
-  raw logits.
-- `train_epoch`: run one epoch and return the average cross-entropy loss.
-- `evaluate`: return classification accuracy, using eval mode and
-  `torch.no_grad()`.
-
-The helpers `load_datasets`, `load_loaders`, `fit`, and `main` are already
-implemented. The tests check the model shape, a training step, evaluation
-mode, and that a short run learns MNIST.
+- `MnistMlp` creates one hidden `Linear(784, hidden_size)` layer, a ReLU,
+  and a `Linear(hidden_size, 10)` output layer. `forward` flattens the
+  images and returns raw logits.
+- `train_epoch` sets train mode, computes cross-entropy loss, zeroes old
+  gradients, backpropagates, steps the optimizer, and returns the
+  sample-weighted average loss.
+- `evaluate` sets eval mode under `torch.no_grad()`, takes the argmax over
+  the logits, and returns a Python `float` accuracy.
+- `fit` and `main` remain the supplied scaffolding that connects the data
+  loaders, optimizer, training epoch, and evaluation.
 
 Run the tests from the repository root with:
 
@@ -95,10 +96,9 @@ Run the tests from the repository root with:
 .venv/bin/pytest python/mnist_mlp
 ```
 
-The dataset test passes immediately; the others fail at
-`NotImplementedError` until you complete the exercise.
+All tests pass.
 
-After the tests pass, you can train and print progress with:
+You can train and print progress with:
 
 ```console
 .venv/bin/python python/mnist_mlp/mnist_mlp.py
@@ -115,5 +115,7 @@ After the tests pass, you can train and print progress with:
 5. What extra work does `DataLoader` do compared with looping directly
    over the dataset?
 
-After the tests pass, tell me what you noticed, or show me a failing
-test. I will review the implementation and help with the next step.
+The key new tools are `loss.backward()` to populate each parameter's
+`.grad`, `optimizer.step()` to apply those gradients, and the separate
+`model.train()`/`model.eval()` and `torch.no_grad()` controls for
+training versus evaluation.

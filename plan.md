@@ -1,11 +1,5 @@
 # Plan
 
-## Current
-
-- [in progress] Lesson 5: MNIST digit classification with an MLP in Python
-  and PyTorch. Exercise in `python/mnist_mlp`; guide in
-  `lessons/05_mnist_mlp`.
-
 ## Next
 
 - [todo] Transformer language model.

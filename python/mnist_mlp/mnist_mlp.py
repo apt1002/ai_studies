@@ -59,11 +59,16 @@ class MnistMlp(nn.Module):
 
     def __init__(self, hidden_size: int = HIDDEN_SIZE) -> None:
         super().__init__()
-        raise NotImplementedError("Lesson 5: define the classifier layers")
+        self.hidden = nn.Linear(28 * 28, hidden_size)
+        self.activation = nn.ReLU()
+        self.output = nn.Linear(hidden_size, 10)
 
     def forward(self, images: torch.Tensor) -> torch.Tensor:
         """Returns [batch, 10] logits for a [batch, 1, 28, 28] image batch."""
-        raise NotImplementedError("Lesson 5: compute the class logits")
+        assert images.shape[1:] == torch.Size([1, 28, 28])
+        flattened = images.flatten(1)
+        hidden = self.activation(self.hidden(flattened))
+        return self.output(hidden)
 
 
 def train_epoch(
@@ -72,12 +77,33 @@ def train_epoch(
     optimizer: torch.optim.Optimizer,
 ) -> float:
     """Trains for one epoch and returns the average cross-entropy loss."""
-    raise NotImplementedError("Lesson 5: run one training epoch")
+    model.train()
+    criterion = nn.CrossEntropyLoss(reduction="mean")
+    total_loss = 0.0
+    total_samples = 0
+    for images, labels in loader:
+        optimizer.zero_grad()
+        logits = model(images)
+        loss = criterion(logits, labels)
+        loss.backward()
+        optimizer.step()
+        total_samples += images.size(0)
+        total_loss += loss.item() * images.size(0)
+    return total_loss / total_samples
 
 
 def evaluate(model: nn.Module, loader: DataLoader) -> float:
     """Returns classification accuracy as a fraction in [0, 1]."""
-    raise NotImplementedError("Lesson 5: evaluate the model")
+    model.eval()
+    correct_count = 0
+    total_count = 0
+    with torch.no_grad():
+        for images, labels in loader:
+            logits = model(images)
+            predictions = logits.argmax(dim=1)
+            correct_count += (predictions == labels).sum().item()
+            total_count += labels.size(0)
+    return correct_count / total_count
 
 
 def fit(

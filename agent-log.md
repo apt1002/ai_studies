@@ -235,3 +235,16 @@
 - On the scaffold, 1 test passes and 4 fail at `NotImplementedError`;
   `ruff check` passes. A reference implementation in `/tmp/l5_ref`
   passes all 5 tests in ~9s; the demo reaches 0.9295 accuracy in ~17s.
+
+## 2026-12-17 Lesson 5 accepted
+
+- Reviewed the final `alex` tree against `main`, ignoring intermediate
+  commits. The model, training loop, and evaluation loop are correct;
+  all 5 tests and `ruff check` pass in an archive of `alex`.
+- Integrated the implementation with cleanup. `evaluate` now returns a
+  Python `float` rather than a 0-d tensor, and the supplied `fit`/`main`
+  structure was restored after an out-of-scope epoch-0 logging change.
+- Left out the unrelated Emacs `*~` ignore rule and the standalone
+  `show-images.py` helper because they are outside the exercise regions.
+- Updated the lesson README and removed the completed Lesson 5 item from
+  `plan.md`.
